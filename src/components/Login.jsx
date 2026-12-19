@@ -17,8 +17,6 @@ import googleLogo from "../assets/social/googleLogo.png";
 // components
 import LoginLoading from "./LoginLoading";
 import SignedUp from "./SignedUp";
-
-// npms
 import FadeIn from "./FadeIn";
 
 const Login = (props) => {
@@ -140,7 +138,7 @@ const Login = (props) => {
       const user = await signInWithEmailAndPassword(
         auth,
         loginEmail,
-        loginPassword
+        loginPassword,
       );
       if (props.fromRadio) {
         props.setUser(user);
@@ -181,7 +179,7 @@ const Login = (props) => {
       const user = await createUserWithEmailAndPassword(
         auth,
         registerEmail,
-        registerPassword
+        registerPassword,
       );
       if (props.fromRadio) {
         props.setUser(user);
