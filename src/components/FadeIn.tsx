@@ -1,5 +1,13 @@
-import { Children } from "react";
+import { Children, type ReactNode } from "react";
 import "./FadeIn.css";
+
+type FadeInProps = {
+  children: ReactNode;
+  className?: string;
+  transitionDuration?: number;
+  delay?: number;
+  visible?: boolean;
+};
 
 const FadeIn = ({
   children,
@@ -7,7 +15,7 @@ const FadeIn = ({
   transitionDuration = 400,
   delay = 50,
   visible = true,
-}) => {
+}: FadeInProps) => {
   return (
     <div className={className}>
       {Children.map(children, (child, index) =>
