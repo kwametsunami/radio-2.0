@@ -2,13 +2,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import moment from "moment";
+import FadeIn from "./FadeIn";
 
 // firebase
 import firebase from "../firebase";
 import { getDatabase, ref, push } from "firebase/database";
-
-// npms
-import FadeIn from "react-fade-in";
 
 // components
 import DashboardLoading from "./DashboardLoading";

@@ -3,11 +3,13 @@
 import firebase from "../firebase";
 import { getDatabase, ref, onValue, push } from "firebase/database";
 
+// components
+import FadeIn from "./FadeIn";
+
 // react
 import { useState, useEffect, useRef } from "react";
 
 // packages
-import FadeIn from "react-fade-in";
 import PropagateLoader from "react-spinners/PropagateLoader";
 
 // assets
@@ -155,7 +157,7 @@ const List = (props) => {
         surpriseStation.favicon,
         surpriseStation.geo_lat,
         surpriseStation.geo_long,
-        surpriseStation.name
+        surpriseStation.name,
       );
 
       props.addToRecent(sendToRecent);
@@ -185,7 +187,7 @@ const List = (props) => {
         surpriseStation.favicon,
         surpriseStation.geo_lat,
         surpriseStation.geo_long,
-        surpriseStation.name
+        surpriseStation.name,
       );
 
       props.addToRecent(sendToRecent);
@@ -452,7 +454,7 @@ const List = (props) => {
 
                       <div className="buttonContainer" value={stationDetails}>
                         {props.favKeys.includes(
-                          `${stationDetails.changeuuid}`
+                          `${stationDetails.changeuuid}`,
                         ) ? (
                           <button class={`added`}>
                             <i className="fa-solid fa-star alreadyAdded"></i>
@@ -583,7 +585,7 @@ const List = (props) => {
 
                       <div className="buttonContainer" value={stationDetails}>
                         {props.favKeys.includes(
-                          `${stationDetails.changeuuid}`
+                          `${stationDetails.changeuuid}`,
                         ) ? (
                           <button class={`added`}>
                             <i className="fa-solid fa-star alreadyAdded"></i>

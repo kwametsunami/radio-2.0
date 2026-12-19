@@ -19,7 +19,7 @@ import LoginLoading from "./LoginLoading";
 import SignedUp from "./SignedUp";
 
 // npms
-import FadeIn from "react-fade-in/lib/FadeIn";
+import FadeIn from "./FadeIn";
 
 const Login = (props) => {
   // states

@@ -8,7 +8,7 @@ import firebase from "../firebase";
 import { getDatabase, ref, onValue, remove } from "firebase/database";
 
 // packages
-import FadeIn from "react-fade-in/lib/FadeIn";
+import FadeIn from "./FadeIn";
 
 // components
 import Loading from "./Loading";
