@@ -4,6 +4,9 @@ import { MapContainer } from "react-leaflet/MapContainer";
 import { TileLayer } from "react-leaflet/TileLayer";
 import { Marker, Popup } from "react-leaflet";
 import L from "leaflet";
+import defaultMarkerUrl from "../assets/iconDefault.png";
+import favouriteMarkerUrl from "../assets/iconFav.png";
+import selectedMarkerUrl from "../assets/iconSelected.png";
 
 // react
 import { useEffect, useState } from "react";
@@ -24,17 +27,17 @@ const setDefaultSrc = (event) => {
 
 // react-leftlet icons
 const defaultIcon = L.icon({
-  iconUrl: require("../assets/iconDefault.png"),
+  iconUrl: defaultMarkerUrl,
   iconSize: [48, 48],
 });
 
 const favoIcon = L.icon({
-  iconUrl: require("../assets/iconFav.png"),
+  iconUrl: favouriteMarkerUrl,
   iconSize: [54, 54],
 });
 
 const selectedIcon = L.icon({
-  iconUrl: require("../assets/iconSelected.png"),
+  iconUrl: selectedMarkerUrl,
   iconSize: [60, 60],
 });
 
@@ -188,7 +191,7 @@ const Map = (props) => {
         surpriseStation.favicon,
         surpriseStation.geo_lat,
         surpriseStation.geo_long,
-        surpriseStation.name
+        surpriseStation.name,
       );
 
       props.addToRecent(sendToRecent);
@@ -218,7 +221,7 @@ const Map = (props) => {
         surpriseStation.favicon,
         surpriseStation.geo_lat,
         surpriseStation.geo_long,
-        surpriseStation.name
+        surpriseStation.name,
       );
 
       props.addToRecent(sendToRecent);
@@ -302,7 +305,9 @@ const Map = (props) => {
             {/* ///////////////////////////////////////////////////////////////////////////////////////////// buttons and search query */}
             returned{" "}
             <span id="amountReturnedMap">
-              {filterTrue ? filteredStations.length : props.stations.length}{" "}
+              {filterTrue
+                ? filteredStations.length
+                : props.stations.length}{" "}
             </span>
             {props.quality === 96 ? "high quality " : null}stations matching{" "}
             <span id="searchTerm">{props.selectedGenre}</span>
@@ -362,10 +367,10 @@ const Map = (props) => {
                         longitude == stationDetails.geo_long
                           ? selectedIcon
                           : props.favKeys.includes(
-                              `${stationDetails.changeuuid}`
-                            )
-                          ? favoIcon
-                          : defaultIcon
+                                `${stationDetails.changeuuid}`,
+                              )
+                            ? favoIcon
+                            : defaultIcon
                       }
                       position={[
                         `${stationDetails.geo_lat}`,
@@ -376,10 +381,10 @@ const Map = (props) => {
                         longitude == stationDetails.geo_long
                           ? 500
                           : props.favKeys.includes(
-                              `${stationDetails.changeuuid}`
-                            )
-                          ? 400
-                          : 100
+                                `${stationDetails.changeuuid}`,
+                              )
+                            ? 400
+                            : 100
                       }
                     >
                       <Popup
@@ -443,7 +448,7 @@ const Map = (props) => {
                               )}
                             </button>
                             {props.favKeys.includes(
-                              `${stationDetails.changeuuid}`
+                              `${stationDetails.changeuuid}`,
                             ) ? (
                               <button class={`added`}>
                                 <i className="fa-solid fa-star alreadyAdded"></i>
@@ -481,10 +486,10 @@ const Map = (props) => {
                         longitude == stationDetails.geo_long
                           ? selectedIcon
                           : props.favKeys.includes(
-                              `${stationDetails.changeuuid}`
-                            )
-                          ? favoIcon
-                          : defaultIcon
+                                `${stationDetails.changeuuid}`,
+                              )
+                            ? favoIcon
+                            : defaultIcon
                       }
                       position={[
                         `${stationDetails.geo_lat}`,
@@ -495,10 +500,10 @@ const Map = (props) => {
                         longitude == stationDetails.geo_long
                           ? 500
                           : props.favKeys.includes(
-                              `${stationDetails.changeuuid}`
-                            )
-                          ? 400
-                          : 100
+                                `${stationDetails.changeuuid}`,
+                              )
+                            ? 400
+                            : 100
                       }
                     >
                       <Popup
@@ -562,7 +567,7 @@ const Map = (props) => {
                               )}
                             </button>
                             {props.favKeys.includes(
-                              `${stationDetails.changeuuid}`
+                              `${stationDetails.changeuuid}`,
                             ) ? (
                               <button class={`added`}>
                                 <i className="fa-solid fa-star alreadyAdded"></i>

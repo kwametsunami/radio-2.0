@@ -14,7 +14,7 @@ import Radio from "./Radio";
 import Footer from "./Footer";
 
 // data
-const genre = require("../data/genreData.json");
+import genre from "../data/genreData.json";
 
 const Search = (props) => {
   // states
@@ -69,8 +69,8 @@ const Search = (props) => {
     currentTime >= 5 && currentTime < 12
       ? "good morning"
       : currentTime >= 12 && currentTime < 18
-      ? "good afternoon"
-      : "good evening";
+        ? "good afternoon"
+        : "good evening";
 
   // functions
   // login and logout logic

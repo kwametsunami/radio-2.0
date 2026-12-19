@@ -19,8 +19,8 @@ import List from "./List";
 import Player from "./Player";
 
 // data
-const list = require("../data/genreData.json");
-const stationsList = require("../data/stations.json");
+import list from "../data/genreData.json";
+import stationsList from "../data/stations.json";
 
 // filter out data to only include stations with longitude and latitude
 let geoFilter = [];
@@ -149,7 +149,7 @@ const Radio = (props) => {
 
     setTimeout(() => {
       let noDup = Array.from(
-        new Set(bitrateFilter.map((item) => item.name))
+        new Set(bitrateFilter.map((item) => item.name)),
       ).map((name) => {
         return bitrateFilter.find((item) => item.name === name);
       });
@@ -184,7 +184,7 @@ const Radio = (props) => {
         reverse = !reverse ? 1 : -1;
 
         return function (a, b) {
-          return (a = key(a)), (b = key(b)), reverse * ((a > b) - (b > a));
+          return ((a = key(a)), (b = key(b)), reverse * ((a > b) - (b > a)));
         };
       };
 
@@ -311,7 +311,7 @@ const Radio = (props) => {
 
       // filter favourites according to user uid
       const filteredFav = uniqueFav.filter(
-        (item) => item.userId === userDetails.user.uid
+        (item) => item.userId === userDetails.user.uid,
       );
       filteredFav.reverse();
 

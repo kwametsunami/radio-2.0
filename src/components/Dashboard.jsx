@@ -1,6 +1,7 @@
 // imports
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import moment from "moment";
 
 // firebase
 import firebase from "../firebase";
@@ -112,8 +113,6 @@ const Dashboard = (props) => {
   // user date information logic
   useEffect(() => {
     if (props.userDetails.user.email !== "anon@tr1.fm") {
-      const moment = require("moment");
-
       if (typeof props.userDetails.user.createdAt === "undefined") {
         const timestamp = props.userDetails.user.metadata.createdAt;
         const date = moment(parseInt(timestamp, 10));
@@ -518,7 +517,7 @@ const Dashboard = (props) => {
                                   </div>
                                   <div className="popularButtons">
                                     {props.favKeys.includes(
-                                      `${stations.changeuuid}`
+                                      `${stations.changeuuid}`,
                                     ) ? (
                                       <button class="added">
                                         <i className="fa-solid fa-star alreadyAdded"></i>
@@ -900,7 +899,7 @@ const Dashboard = (props) => {
                               </div>
                               <div className="popularButtons">
                                 {props.favKeys.includes(
-                                  `${stations.changeuuid}`
+                                  `${stations.changeuuid}`,
                                 ) ? (
                                   <button class="added">
                                     <i className="fa-solid fa-star alreadyAdded"></i>
