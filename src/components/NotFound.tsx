@@ -23,8 +23,8 @@ const NotFound = () => {
           height="315"
           src="https://www.youtube.com/embed/pxw-5qfJ1dk?&autoplay=1&mute=1"
           title="YouTube video player"
-          frameborder="0"
-          allowfullscreen
+          frameBorder="0"
+          allowFullScreen
         ></iframe>
         <div className="danceBuddies">
           <img src={floppy} alt="floppy yellow dude" />

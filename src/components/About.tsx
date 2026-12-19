@@ -1,6 +1,11 @@
 import { useState } from "react";
 
-const About = (props) => {
+type AboutProps = {
+  aboutModal: (value: boolean) => void;
+  animateBack: (value: boolean) => void;
+};
+
+const About = (props: AboutProps) => {
   // states
   const [backToSearch, setBackToSearch] = useState(false);
 
