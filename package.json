@@ -30,7 +30,8 @@
     "test": "node --test tests/*.test.mjs",
     "catalogue:refresh": "node scripts/refresh-catalogue.mjs",
     "catalogue:geography": "node scripts/inspect-geography.mjs",
-    "diagnostics:playback": "node scripts/diagnose-playback.mjs"
+    "diagnostics:playback": "node scripts/diagnose-playback.mjs",
+    "diagnostics:compare": "node scripts/compare-playback.mjs"
   },
   "browserslist": {
     "production": [
