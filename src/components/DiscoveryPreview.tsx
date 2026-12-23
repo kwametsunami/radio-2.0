@@ -2,14 +2,28 @@ import { useState } from "react";
 import { useStations } from "../hooks/useStations";
 import type { Station } from "../types/station";
 import StationArtwork from "./StationArtwork";
+import {
+  RadioPlayerProvider,
+  useRadioPlayer,
+} from "../context/RadioPlayerContext";
+
+import RadioPlayerControls from "./RadioPlayerControls";
 
 const PAGE_SIZE = 25;
 
 export default function DiscoveryPreview() {
+  return (
+    <RadioPlayerProvider>
+      <DiscoveryContent />
+    </RadioPlayerProvider>
+  );
+}
+
+function DiscoveryContent() {
   const [input, setInput] = useState("jazz");
   const [tag, setTag] = useState("jazz");
   const [offset, setOffset] = useState(0);
-  const [selected, setSelected] = useState<Station | null>(null);
+  const { station: selected, status, tune } = useRadioPlayer();
 
   const { stations, total, loading, error, hasMore, source, retry } =
     useStations({
@@ -66,18 +80,7 @@ export default function DiscoveryPreview() {
         <p>No matching stations found.</p>
       )}
 
-      {selected && (
-        <section style={{ margin: "24px 0" }}>
-          <h2>{selected.name}</h2>
-          <StationArtwork station={selected} size={128} />
-          <audio
-            key={selected.id}
-            controls
-            preload="none"
-            src={selected.streamUrl}
-          />
-        </section>
-      )}
+      <RadioPlayerControls />
 
       <div>
         {stations.map((station) => (
@@ -109,6 +112,7 @@ export default function DiscoveryPreview() {
                   {" · "}
                   {station.codec ?? "Unknown codec"}
                   {" · "}
+                  {station.isHls ? "HLS" : "Direct"}
                   {station.bitrateKbps
                     ? `${station.bitrateKbps} kbps`
                     : "Unknown bitrate"}
@@ -124,7 +128,22 @@ export default function DiscoveryPreview() {
               </div>
             </div>
 
-            <button onClick={() => setSelected(station)}>Tune in</button>
+            <button
+              type="button"
+              onClick={() => tune(station)}
+              disabled={
+                selected?.id === station.id &&
+                ["playing", "connecting", "buffering"].includes(status)
+              }
+            >
+              {selected?.id === station.id && status === "playing"
+                ? "On air"
+                : selected?.id === station.id && status === "connecting"
+                  ? "Connecting..."
+                  : selected?.id === station.id && status === "buffering"
+                    ? "Buffering..."
+                    : "Tune in"}
+            </button>
           </article>
         ))}
       </div>
