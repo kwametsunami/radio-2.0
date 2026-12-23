@@ -1,6 +1,7 @@
 import type { Station } from "../../src/types/station";
 import { normalizeStations } from "../../src/services/stationNormalizer.ts";
 import { scoreStationTag, getPopularityBoost } from "./stationRelevance.ts";
+import { enrichStationWithAlternates } from "./stationGroups.ts";
 
 export type Catalogue = {
   schemaVersion: 1;
@@ -87,7 +88,9 @@ export const searchCatalogue = (
   return {
     stations: matches
       .slice(offset, offset + limit)
-      .map(({ station }) => station),
+      .map(({ station }) =>
+        enrichStationWithAlternates(station, catalogue.stations),
+      ),
     total: matches.length,
     limit,
     offset,

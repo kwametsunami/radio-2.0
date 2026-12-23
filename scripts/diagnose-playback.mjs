@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { isIP } from "node:net";
 import { chromium } from "playwright";
+import { getStreamHost, getPlaybackEvidence } from "./lib/playback-report.mjs";
 
 const CATALOGUE_FILE =
   process.env.RADIO_CATALOGUE_FILE ?? "/tmp/tr1fm-catalogue.normalized.json.gz";
@@ -12,6 +13,12 @@ const PLAYBACK_DURATION = 3;
 const PLAYBACK_TIMEOUT = 10000;
 
 const args = process.argv.slice(2);
+
+const nameFilter = args
+  .find((arg) => arg.startsWith("--name="))
+  ?.slice("--name=".length)
+  .trim()
+  .toLowerCase();
 
 const count = Number(
   args.find((arg) => arg.startsWith("--count="))?.split("=")[1] ?? 100,
@@ -116,9 +123,18 @@ const previousReport = reusePath
   ? JSON.parse(readFileSync(reusePath, "utf8"))
   : null;
 
+if (reusePath && nameFilter) {
+  throw new Error("Use either --reuse or --name, not both.");
+}
+
 const sample = previousReport
   ? previousReport.sample
-  : createSample(catalogue.stations);
+  : createSample(
+      catalogue.stations.filter(
+        (station) =>
+          !nameFilter || station.name.toLowerCase().includes(nameFilter),
+      ),
+    );
 
 if (
   !Array.isArray(sample) ||
@@ -131,6 +147,31 @@ if (
 
 async function diagnoseStation(context, station) {
   const page = await context.newPage();
+
+  const responses = [];
+  const networkErrors = [];
+
+  page.on("response", (response) => {
+    if (response.request().resourceType() !== "media") return;
+
+    responses.push({
+      host: getStreamHost(response.url()),
+      status: response.status(),
+    });
+  });
+
+  page.on("requestfailed", (request) => {
+    if (request.resourceType() !== "media") return;
+
+    const error = request.failure()?.errorText ?? "unknown";
+
+    if (error === "net::ERR_ABORTED") return;
+
+    networkErrors.push({
+      host: getStreamHost(request.url()),
+      error,
+    });
+  });
 
   try {
     await page.route(TEST_ORIGIN, (route) =>
@@ -276,7 +317,13 @@ async function diagnoseStation(context, station) {
 
     await page.locator("#start").click();
 
-    return await page.evaluate(() => window.probeResult);
+    const result = await page.evaluate(() => window.probeResult);
+
+    return {
+      ...result,
+      streamHost: getStreamHost(station.streamUrl),
+      ...getPlaybackEvidence(result.outcome, responses, networkErrors),
+    };
   } finally {
     await page.close();
   }
@@ -344,7 +391,8 @@ try {
       `[${index + 1}/${sample.length}] ${indicator} ` +
         `${station.name.slice(0, 50)} | ` +
         `${station.codec} | ` +
-        `${result.outcome} | ` +
+        `${result.failureCategory ?? result.outcome} | ` +
+        `${result.httpStatus ?? "-"} | ` +
         `${result.connectionMs ?? result.totalMs}ms`,
     );
   }
@@ -390,7 +438,9 @@ console.log("\nFailure categories");
 console.table(
   Object.entries(
     failed.reduce((counts, result) => {
-      counts[result.outcome] = (counts[result.outcome] ?? 0) + 1;
+      const category = result.failureCategory ?? result.outcome;
+
+      counts[category] = (counts[category] ?? 0) + 1;
       return counts;
     }, {}),
   ).map(([reason, count]) => ({ reason, count })),
@@ -412,6 +462,7 @@ const report = {
   summary,
   sample,
   results,
+  byStreamingHost: summarize(results, "streamHost"),
 };
 
 const reportPath = `/tmp/tr1fm-playback-${Date.now()}.json`;
@@ -419,3 +470,29 @@ const reportPath = `/tmp/tr1fm-playback-${Date.now()}.json`;
 writeFileSync(reportPath, JSON.stringify(report, null, 2));
 
 console.log(`\nReport saved to ${reportPath}`);
+
+console.log("\nBy streaming host");
+console.table(
+  summarize(results, "streamHost")
+    .sort((a, b) => b.failed - a.failed)
+    .slice(0, 20),
+);
+
+console.log("\nObserved HTTP errors");
+
+console.table(
+  Object.entries(
+    results.reduce((counts, result) => {
+      if (result.outcome !== "success" && result.httpStatus !== null) {
+        const status = result.httpStatus;
+
+        counts[status] = (counts[status] ?? 0) + 1;
+      }
+
+      return counts;
+    }, {}),
+  ).map(([status, count]) => ({
+    status: Number(status),
+    count,
+  })),
+);

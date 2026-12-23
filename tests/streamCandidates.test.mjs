@@ -164,3 +164,77 @@ test("preserves multiple HLS stream addresses", () => {
   assert.equal(attempts[0].method, "native");
   assert.equal(attempts[1].method, "hls-js");
 });
+
+const makeAlternate = (overrides = {}) => ({
+  stationId: "alternate-station",
+  streamUrl: "https://radio.example.com/backup.mp3",
+  originalStreamUrl: null,
+  codec: "MP3",
+  bitrateKbps: 128,
+  isHls: false,
+  ...overrides,
+});
+
+test("includes alternate station streams", () => {
+  const station = makeStation({
+    alternateStreams: [makeAlternate()],
+  });
+
+  const candidates = getStreamCandidates(station);
+
+  assert.equal(candidates.length, 2);
+  assert.equal(candidates[1].source, "alternate");
+});
+
+test("deduplicates alternate stream URLs", () => {
+  const station = makeStation({
+    alternateStreams: [
+      makeAlternate({
+        streamUrl: "https://radio.example.com/live.mp3",
+      }),
+    ],
+  });
+
+  assert.equal(getStreamCandidates(station).length, 1);
+});
+
+test("uses alternate stream transport independently", () => {
+  const station = makeStation({
+    alternateStreams: [
+      makeAlternate({
+        streamUrl: "https://radio.example.com/backup.m3u8",
+        isHls: true,
+      }),
+    ],
+  });
+
+  const attempts = getPlaybackAttempts(station, false);
+
+  assert.equal(attempts[0].method, "native");
+  assert.equal(attempts[1].method, "hls-js");
+});
+
+test("prioritizes secure alternate streams over HTTP streams", () => {
+  const station = makeStation({
+    streamUrl: "http://radio.example.com/live.mp3",
+    alternateStreams: [makeAlternate()],
+  });
+
+  const candidates = getStreamCandidates(station);
+
+  assert.equal(candidates[0].source, "alternate");
+  assert.equal(candidates[0].secure, true);
+});
+
+test("limits playback attempts to four", () => {
+  const station = makeStation({
+    alternateStreams: Array.from({ length: 10 }, (_, index) =>
+      makeAlternate({
+        stationId: `alternate-${index}`,
+        streamUrl: `https://radio.example.com/backup-${index}.mp3`,
+      }),
+    ),
+  });
+
+  assert.equal(getPlaybackAttempts(station, false).length, 4);
+});

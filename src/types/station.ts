@@ -3,6 +3,15 @@ export type StationLocation = {
   longitude: number;
 };
 
+export type AlternateStream = {
+  stationId: string;
+  streamUrl: string;
+  originalStreamUrl: string | null;
+  codec: string | null;
+  bitrateKbps: number | null;
+  isHls: boolean | null;
+};
+
 export type Station = {
   id: string;
   legacyChangeId: string | null;
@@ -26,4 +35,6 @@ export type Station = {
   votes: number | null;
   clickCount: number | null;
   clickTrend: number | null;
+  groupId?: string;
+  alternateStreams?: AlternateStream[];
 };
