@@ -3,9 +3,9 @@ import StationArtwork from "./StationArtwork";
 
 const statusLabels = {
   idle: "Standby",
-  connecting: "Connecting to station...",
+  connecting: "Tuning",
   playing: "On air",
-  buffering: "Buffering...",
+  buffering: "Buffering",
   stopped: "Stopped",
   error: "Signal unavailable",
 };
@@ -23,68 +23,42 @@ export default function RadioPlayerControls() {
     toggleMute,
   } = useRadioPlayer();
 
-  const active =
-    status === "playing" || status === "connecting" || status === "buffering";
+  const active = ["playing", "connecting", "buffering"].includes(status);
 
   return (
     <section
-      style={{
-        margin: "24px 0",
-        padding: 24,
-        border: "1px solid #8885",
-      }}
+      className="tr1fm-player"
+      aria-label="Radio playback controls"
+      data-status={status}
     >
-      <p role="status">{statusLabels[status]}</p>
+      <div className="tr1fm-player-info">
+        {station && <StationArtwork station={station} size={48} />}
 
-      {station ? (
-        <>
-          <StationArtwork station={station} size={128} />
+        <div>
+          <div className="tr1fm-player-state tr1fm-technical" role="status">
+            <span className="tr1fm-status-light" aria-hidden="true" />
+            {statusLabels[status]}
+          </div>
 
-          <h2>{station.name}</h2>
+          <h2>{station?.name ?? "No station selected"}</h2>
+        </div>
+      </div>
 
-          <p>
-            {station.country ?? "Location unavailable"}
-            {" · "}
-            {station.codec ?? "Unknown codec"}
-            {" · "}
-            {station.isHls === true
-              ? "HLS"
-              : station.isHls === false
-                ? "Direct"
-                : "Unknown protocol"}
-            {station.bitrateKbps
-              ? `${station.bitrateKbps} kbps`
-              : "Unknown bitrate"}
-          </p>
-        </>
-      ) : (
-        <p>Select a station to begin listening.</p>
-      )}
-
-      {error && <p role="alert">{error}</p>}
-
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 16,
-          marginTop: 16,
-        }}
-      >
+      <div className="tr1fm-player-controls">
         <button
           type="button"
+          className="tr1fm-transport"
           disabled={!station}
           onClick={active ? stop : retry}
         >
           {active ? "Stop" : status === "error" ? "Retry" : "Play"}
         </button>
 
-        <button type="button" onClick={toggleMute} aria-pressed={muted}>
-          Mute
+        <button type="button" aria-pressed={muted} onClick={toggleMute}>
+          {muted ? "Unmute" : "Mute"}
         </button>
 
-        <label>
+        <label className="tr1fm-volume">
           Volume
           <input
             type="range"
@@ -93,15 +67,16 @@ export default function RadioPlayerControls() {
             step={0.01}
             value={volume}
             onChange={(event) => setVolume(Number(event.target.value))}
-            style={{
-              width: 120,
-              padding: 0,
-              margin: "0 12px",
-            }}
           />
-          {Math.round(volume * 100)}%
+          <span className="tr1fm-technical">{Math.round(volume * 100)}%</span>
         </label>
       </div>
+
+      {error && (
+        <p className="tr1fm-player-error" role="alert">
+          {error}
+        </p>
+      )}
     </section>
   );
 }

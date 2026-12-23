@@ -14,7 +14,17 @@ type SearchState = {
 };
 
 export function useStations(query: StationSearchQuery) {
-  const { name, tag, countryCode, language, bitrateMin, limit, offset } = query;
+  const {
+    name,
+    tag,
+    countryCode,
+    language,
+    bitrateMin,
+    limit,
+    offset,
+    solar,
+    solarAt,
+  } = query;
 
   const stableQuery = useMemo(
     () => ({
@@ -25,8 +35,20 @@ export function useStations(query: StationSearchQuery) {
       bitrateMin,
       limit,
       offset,
+      solar,
+      solarAt,
     }),
-    [name, tag, countryCode, language, bitrateMin, limit, offset],
+    [
+      name,
+      tag,
+      countryCode,
+      language,
+      bitrateMin,
+      limit,
+      offset,
+      solar,
+      solarAt,
+    ],
   );
 
   const [attempt, setAttempt] = useState(0);

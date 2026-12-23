@@ -1,4 +1,5 @@
 import type { Station } from "../types/station";
+import type { SolarMode } from "./solarDiscovery";
 
 export type StationSearchQuery = {
   name?: string;
@@ -8,6 +9,8 @@ export type StationSearchQuery = {
   bitrateMin?: number;
   limit?: number;
   offset?: number;
+  solar?: SolarMode;
+  solarAt?: string;
 };
 
 export type StationSearchResult = {
@@ -52,6 +55,14 @@ export function buildStationQuery(query: StationSearchQuery): URLSearchParams {
 
   if (query.language?.trim()) {
     params.set("language", query.language.trim());
+  }
+
+  if (query.solar && query.solar !== "all") {
+    params.set("solar", query.solar);
+
+    if (query.solarAt) {
+      params.set("solarAt", query.solarAt);
+    }
   }
 
   params.set("bitrateMin", String(query.bitrateMin ?? 0));
@@ -110,8 +121,12 @@ export async function searchStations(
   });
 
   if (!response.ok) {
+    const body = await response.json().catch(() => null);
+
     throw new StationApiError(
-      "Unable to retrieve radio stations",
+      typeof body?.error === "string"
+        ? body.error
+        : "Unable to retrieve radio stations",
       response.status,
     );
   }

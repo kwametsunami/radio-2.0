@@ -1,5 +1,6 @@
 import { Resolver } from "node:dns/promises";
 import { normalizeStations } from "../../src/services/stationNormalizer.ts";
+import { readSolarFilter } from "../../src/services/solarDiscovery.ts";
 
 const DEFAULT_MIRROR = "de1.api.radio-browser.info";
 
@@ -47,6 +48,13 @@ export const buildSearchParams = (input: URLSearchParams): URLSearchParams => {
     }
 
     params.set("countrycode", countryCode);
+  }
+
+  const solar = readSolarFilter(input);
+
+  if (solar.mode !== "all") {
+    params.set("solar", solar.mode);
+    params.set("solarAt", solar.at.toISOString());
   }
 
   const bitrate = readInteger(input.get("bitrateMin"), 0, 0, 3200);

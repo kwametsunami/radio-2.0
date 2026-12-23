@@ -43,6 +43,18 @@ export const createStationHandler = (
       console.warn("Catalogue unavailable:", error);
     }
 
+    if (params.has("solar")) {
+      return Response.json(
+        {
+          error: "Solar discovery is temporarily unavailable",
+        },
+        {
+          status: 503,
+          headers: { "Retry-After": "15" },
+        },
+      );
+    }
+
     try {
       const result = await searchStations(params);
 

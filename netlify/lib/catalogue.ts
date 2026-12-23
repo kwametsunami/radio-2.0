@@ -2,6 +2,12 @@ import type { Station } from "../../src/types/station";
 import { normalizeStations } from "../../src/services/stationNormalizer.ts";
 import { scoreStationTag, getPopularityBoost } from "./stationRelevance.ts";
 import { enrichStationWithAlternates } from "./stationGroups.ts";
+import { getSolarPosition } from "../../src/services/solarPosition.ts";
+
+import {
+  readSolarFilter,
+  matchesSolarMode,
+} from "../../src/services/solarDiscovery.ts";
 
 export type Catalogue = {
   schemaVersion: 1;
@@ -41,6 +47,10 @@ export const searchCatalogue = (
   const limit = Number(params.get("limit") ?? 50);
   const offset = Number(params.get("offset") ?? 0);
 
+  const solar = readSolarFilter(params);
+
+  const sun = solar.mode === "all" ? null : getSolarPosition(solar.at);
+
   const matches: {
     station: Station;
     relevance: number;
@@ -65,6 +75,10 @@ export const searchCatalogue = (
     }
 
     if ((station.bitrateKbps ?? 0) < bitrateMin) {
+      continue;
+    }
+
+    if (sun && !matchesSolarMode(station.location, solar.mode, sun)) {
       continue;
     }
 
