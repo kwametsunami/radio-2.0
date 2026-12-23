@@ -1,5 +1,6 @@
 import type { Station } from "../../src/types/station";
 import { normalizeStations } from "../../src/services/stationNormalizer.ts";
+import { scoreStationTag, getPopularityBoost } from "./stationRelevance.ts";
 
 export type Catalogue = {
   schemaVersion: 1;
@@ -39,40 +40,54 @@ export const searchCatalogue = (
   const limit = Number(params.get("limit") ?? 50);
   const offset = Number(params.get("offset") ?? 0);
 
-  const matches = catalogue.stations.filter((station) => {
-    if (station.lastCheckOk !== true) return false;
+  const matches: {
+    station: Station;
+    relevance: number;
+  }[] = [];
+
+  for (const station of catalogue.stations) {
+    if (station.lastCheckOk !== true) continue;
 
     if (name && !station.name.toLowerCase().includes(name)) {
-      return false;
-    }
-
-    if (
-      tag &&
-      !station.tags.some((value) => value.toLowerCase().includes(tag))
-    ) {
-      return false;
+      continue;
     }
 
     if (
       language &&
       !station.languages.some((value) => value.toLowerCase().includes(language))
     ) {
-      return false;
+      continue;
     }
 
     if (countryCode && station.countryCode !== countryCode) {
-      return false;
+      continue;
     }
 
     if ((station.bitrateKbps ?? 0) < bitrateMin) {
-      return false;
+      continue;
     }
 
-    return true;
-  });
+    const relevance = tag ? scoreStationTag(station, tag) : 0;
+
+    if (relevance === null) continue;
+
+    matches.push({
+      station,
+      relevance: relevance + getPopularityBoost(station.clickCount),
+    });
+  }
+
+  matches.sort(
+    (a, b) =>
+      b.relevance - a.relevance ||
+      (b.station.clickCount ?? 0) - (a.station.clickCount ?? 0) ||
+      a.station.id.localeCompare(b.station.id),
+  );
 
   return {
-    stations: matches.slice(offset, offset + limit),
+    stations: matches
+      .slice(offset, offset + limit)
+      .map(({ station }) => station),
     total: matches.length,
     limit,
     offset,
