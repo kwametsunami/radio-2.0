@@ -34,7 +34,7 @@ export const createCatalogue = (raw: unknown): Catalogue => {
   };
 };
 
-export const searchCatalogue = (
+export const getCatalogueMatches = (
   catalogue: Catalogue,
   params: URLSearchParams,
 ) => {
@@ -44,8 +44,6 @@ export const searchCatalogue = (
   const countryCode = params.get("countrycode");
 
   const bitrateMin = Number(params.get("bitrateMin") ?? 0);
-  const limit = Number(params.get("limit") ?? 50);
-  const offset = Number(params.get("offset") ?? 0);
 
   const solar = readSolarFilter(params);
 
@@ -92,6 +90,18 @@ export const searchCatalogue = (
     });
   }
 
+  return matches;
+};
+
+export const searchCatalogue = (
+  catalogue: Catalogue,
+  params: URLSearchParams,
+) => {
+  const limit = Number(params.get("limit") ?? 50);
+  const offset = Number(params.get("offset") ?? 0);
+
+  const matches = getCatalogueMatches(catalogue, params);
+
   matches.sort(
     (a, b) =>
       b.relevance - a.relevance ||
@@ -113,3 +123,16 @@ export const searchCatalogue = (
     source: "catalogue",
   };
 };
+
+export function findCatalogueStation(
+  catalogue: Catalogue,
+  id: string,
+): Station | null {
+  const station = catalogue.stations.find(
+    (entry) => entry.id === id && entry.lastCheckOk === true,
+  );
+
+  return station
+    ? enrichStationWithAlternates(station, catalogue.stations)
+    : null;
+}

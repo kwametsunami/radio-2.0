@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useStations } from "../hooks/useStations";
 import type { Station } from "../types/station";
 import StationArtwork from "./StationArtwork";
@@ -10,6 +10,9 @@ import {
 import WorldMap from "./WorldMap";
 import SolarDiscovery from "./SolarDiscovery";
 import type { SolarMode } from "../services/solarDiscovery";
+import { useGeography } from "../hooks/useGeography";
+import { fetchStationById } from "../services/geographyApi";
+import { getCountryName } from "../services/countryDiscovery";
 
 import "../styles/DiscoveryPreview.css";
 
@@ -120,6 +123,17 @@ function DiscoveryContent() {
 
   const { station: selected, status, tune } = useRadioPlayer();
 
+  const [selectedCountry, setSelectedCountry] = useState<string | null>(null);
+
+  const selectCountry = (countryCode: string | null) => {
+    setSelectedCountry(countryCode);
+    setOffset(0);
+
+    if (countryCode) {
+      setResultsOpen(true);
+    }
+  };
+
   const { stations, total, loading, error, hasMore, source, retry } =
     useStations({
       tag: query.mode === "tag" ? query.text : undefined,
@@ -129,7 +143,68 @@ function DiscoveryContent() {
       offset,
       solar: solar.mode,
       solarAt: solar.mode === "all" ? undefined : solar.at,
+      countryCode: selectedCountry ?? undefined,
     });
+
+  const geography = useGeography({
+    tag: query.mode === "tag" ? query.text : undefined,
+    name: query.mode === "name" ? query.text : undefined,
+    bitrateMin: 128,
+    solar: solar.mode,
+    solarAt: solar.mode === "all" ? undefined : solar.at,
+  });
+
+  const countryOptions = Array.from(
+    new Set([
+      ...(geography.data?.countries.map((country) => country.countryCode) ??
+        []),
+      ...(selectedCountry ? [selectedCountry] : []),
+    ]),
+  ).sort((a, b) => getCountryName(a).localeCompare(getCountryName(b)));
+
+  const mapRequestRef = useRef<AbortController | null>(null);
+
+  const [mapTuneError, setMapTuneError] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => mapRequestRef.current?.abort();
+  }, []);
+
+  const tuneStation = (station: Station) => {
+    mapRequestRef.current?.abort();
+    setMapTuneError(null);
+    tune(station);
+  };
+
+  const tuneMapStation = async (id: string) => {
+    mapRequestRef.current?.abort();
+    setMapTuneError(null);
+
+    const existing = stations.find((station) => station.id === id);
+
+    if (existing) {
+      tuneStation(existing);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    mapRequestRef.current = controller;
+
+    try {
+      const station = await fetchStationById(id, controller.signal);
+
+      if (!controller.signal.aborted) {
+        tune(station);
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        setMapTuneError(
+          error instanceof Error ? error.message : "Unable to tune station",
+        );
+      }
+    }
+  };
 
   return (
     <main className="tr1fm">
@@ -191,7 +266,22 @@ function DiscoveryContent() {
 
       <div className="tr1fm-workspace" data-results-open={resultsOpen}>
         <div className="tr1fm-geography">
-          <WorldMap stations={stations} selected={selected} onTune={tune} />
+          <WorldMap
+            discovery={geography.data}
+            loading={geography.loading}
+            error={geography.error}
+            onRetry={geography.retry}
+            selected={selected}
+            onTune={tuneMapStation}
+            selectedCountry={selectedCountry}
+            onCountrySelect={selectCountry}
+          />
+
+          {mapTuneError && (
+            <p className="tr1fm-map-error" role="alert">
+              {mapTuneError}
+            </p>
+          )}
           <SolarDiscovery
             mode={solar.mode}
             searchedAt={solar.at}
@@ -218,6 +308,33 @@ function DiscoveryContent() {
           hidden={!resultsOpen}
         >
           <div className="tr1fm-results-header tr1fm-technical">
+            <div className="tr1fm-country-scope">
+              <select
+                className="tr1fm-country-select"
+                aria-label="Filter stations by country"
+                value={selectedCountry ?? ""}
+                onChange={(event) => selectCountry(event.target.value || null)}
+              >
+                <option value="">Worldwide</option>
+
+                {countryOptions.map((code) => (
+                  <option key={code} value={code}>
+                    {getCountryName(code)}
+                  </option>
+                ))}
+              </select>
+
+              {selectedCountry && (
+                <button
+                  type="button"
+                  className="tr1fm-country-clear"
+                  aria-label="Clear country filter and search worldwide"
+                  onClick={() => selectCountry(null)}
+                >
+                  Worldwide ×
+                </button>
+              )}
+            </div>
             <span role="status">
               {loading
                 ? "Searching..."
@@ -283,7 +400,7 @@ function DiscoveryContent() {
                     type="button"
                     disabled={isActive}
                     aria-label={`Tune into ${station.name}`}
-                    onClick={() => tune(station)}
+                    onClick={() => tuneStation(station)}
                   >
                     {isSelected && status === "playing"
                       ? "On air"

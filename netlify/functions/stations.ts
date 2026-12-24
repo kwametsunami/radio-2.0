@@ -1,6 +1,11 @@
 import { buildSearchParams, searchStations } from "../lib/radioBrowser.ts";
-import { searchCatalogue } from "../lib/catalogue.ts";
+
+import { searchCatalogue, findCatalogueStation } from "../lib/catalogue.ts";
+
+import { searchCatalogueGeography } from "../lib/catalogueGeography.ts";
+
 import { loadCatalogue } from "../lib/catalogueStore.ts";
+
 import type { Catalogue } from "../lib/catalogue.ts";
 
 export const createStationHandler = (
@@ -18,9 +23,24 @@ export const createStationHandler = (
     }
 
     let params: URLSearchParams;
+    let view: string;
+    let stationId: string | null = null;
 
     try {
       const url = new URL(request.url);
+
+      view = url.searchParams.get("view") ?? "stations";
+
+      if (view !== "stations" && view !== "geography" && view !== "station") {
+        throw new Error("Invalid discovery view");
+      }
+
+      stationId = url.searchParams.get("id");
+
+      if (view === "station" && (!stationId || stationId.length > 128)) {
+        throw new Error("Invalid station ID");
+      }
+
       params = buildSearchParams(url.searchParams);
     } catch (error) {
       return Response.json(
@@ -36,17 +56,37 @@ export const createStationHandler = (
 
     try {
       const catalogue = await getCatalogue();
-      const result = searchCatalogue(catalogue, params);
+
+      if (view === "station" && stationId) {
+        const station = findCatalogueStation(catalogue, stationId);
+
+        if (!station) {
+          return Response.json(
+            { error: "Station unavailable" },
+            { status: 404 },
+          );
+        }
+
+        return Response.json(station);
+      }
+
+      const result =
+        view === "geography"
+          ? searchCatalogueGeography(catalogue, params)
+          : searchCatalogue(catalogue, params);
 
       return Response.json(result);
     } catch (error) {
       console.warn("Catalogue unavailable:", error);
     }
 
-    if (params.has("solar")) {
+    if (view !== "stations" || params.has("solar")) {
       return Response.json(
         {
-          error: "Solar discovery is temporarily unavailable",
+          error:
+            view === "geography"
+              ? "Geographic discovery is temporarily unavailable"
+              : "Solar discovery is temporarily unavailable",
         },
         {
           status: 503,
@@ -66,7 +106,9 @@ export const createStationHandler = (
       });
     } catch {
       return Response.json(
-        { error: "Radio discovery is temporarily unavailable" },
+        {
+          error: "Radio discovery is temporarily unavailable",
+        },
         {
           status: 503,
           headers: { "Retry-After": "15" },

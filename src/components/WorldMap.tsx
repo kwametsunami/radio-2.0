@@ -3,6 +3,12 @@ import { CRS } from "leaflet";
 import type { LatLngBoundsExpression } from "leaflet";
 import type { FeatureCollection } from "geojson";
 import DaylightOverlay from "./DaylightOverlay";
+import MapStationLayer from "./MapStationLayer";
+import MapCountryLayer from "./MapCountryLayer";
+
+import { COUNTRY_DENSITY } from "../services/countryDiscovery";
+
+import type { GeographyResult } from "../types/geography";
 
 import {
   MapContainer,
@@ -19,9 +25,14 @@ import type { Station } from "../types/station";
 import "leaflet/dist/leaflet.css";
 
 type WorldMapProps = {
-  stations: Station[];
+  discovery: GeographyResult | null;
+  loading: boolean;
+  error: string | null;
+  onRetry: () => void;
   selected: Station | null;
-  onTune: (station: Station) => void;
+  onTune: (id: string) => void;
+  selectedCountry: string | null;
+  onCountrySelect: (countryCode: string | null) => void;
 };
 
 const worldBounds: LatLngBoundsExpression = [
@@ -29,7 +40,7 @@ const worldBounds: LatLngBoundsExpression = [
   [90, 180],
 ];
 
-function MapControls() {
+function MapControls({ onReset }: { onReset: () => void }) {
   const map = useMap();
 
   useEffect(() => {
@@ -77,7 +88,10 @@ function MapControls() {
     <button
       className="tr1fm-map-reset"
       type="button"
-      onClick={() => map.setView([0, 0], map.getMinZoom())}
+      onClick={() => {
+        onReset();
+        map.setView([0, 0], map.getMinZoom());
+      }}
     >
       World view
     </button>
@@ -131,13 +145,19 @@ function Graticule() {
 }
 
 export default function WorldMap({
-  stations,
+  discovery,
+  loading,
+  error,
+  onRetry,
   selected,
   onTune,
+  selectedCountry,
+  onCountrySelect,
 }: WorldMapProps) {
   const [geography, setGeography] = useState<FeatureCollection | null>(null);
   const [mapError, setMapError] = useState(false);
   const [daylightEnabled, setDaylightEnabled] = useState(true);
+  const [clustersEnabled, setClustersEnabled] = useState(true);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -173,22 +193,13 @@ export default function WorldMap({
     return () => controller.abort();
   }, []);
 
-  const located = stations.filter((station) => station.location !== null);
-
-  const countryOnly = stations.filter(
-    (station) => station.location === null && station.countryCode,
-  );
-
-  const unlocated = stations.length - located.length - countryOnly.length;
+  const counts = discovery?.counts;
 
   const countryCodes = new Set(
-    countryOnly.map((station) => station.countryCode),
+    discovery?.countries
+      .filter((country) => country.countryOnly > 0)
+      .map((country) => country.countryCode) ?? [],
   );
-
-  const visibleStations =
-    selected?.location && !located.some((station) => station.id === selected.id)
-      ? [...located, selected]
-      : located;
 
   return (
     <section className="tr1fm-map-panel" aria-label="World radio map">
@@ -207,22 +218,11 @@ export default function WorldMap({
           maxBoundsViscosity={1}
         >
           {geography && (
-            <GeoJSON
-              data={geography}
-              interactive={false}
-              style={(feature) => {
-                const code =
-                  feature?.properties?.ISO_A2_EH ?? feature?.properties?.ISO_A2;
-
-                const highlighted = countryCodes.has(code);
-
-                return {
-                  color: "#879083",
-                  weight: 0.75,
-                  fillColor: highlighted ? "#9da88d" : "#c8cebd",
-                  fillOpacity: 1,
-                };
-              }}
+            <MapCountryLayer
+              geography={geography}
+              countries={discovery?.countries}
+              selectedCountry={selectedCountry}
+              onSelect={onCountrySelect}
             />
           )}
           <DaylightOverlay enabled={daylightEnabled} />
@@ -230,38 +230,21 @@ export default function WorldMap({
           <Graticule />
 
           <Pane name="radio-stations" style={{ zIndex: 420 }}>
-            {visibleStations.map((station) => {
-              if (!station.location) return null;
-
-              const active = selected?.id === station.id;
-
-              return (
-                <CircleMarker
-                  key={station.id}
-                  center={[
-                    station.location.latitude,
-                    station.location.longitude,
-                  ]}
-                  radius={active ? 7 : 4}
-                  pathOptions={{
-                    color: active ? "#c44e2c" : "#39483b",
-                    fillColor: active ? "#c44e2c" : "#39483b",
-                    fillOpacity: 1,
-                    weight: 1.5,
-                  }}
-                  eventHandlers={{
-                    click: () => onTune(station),
-                  }}
-                >
-                  <Tooltip direction="top" offset={[0, -6]}>
-                    {station.name}
-                  </Tooltip>
-                </CircleMarker>
-              );
-            })}
+            <MapStationLayer
+              points={discovery?.points ?? []}
+              selected={selected}
+              onTune={onTune}
+              clustered={clustersEnabled}
+            />
           </Pane>
 
-          <MapControls />
+          <MapControls
+            onReset={() => {
+              if (selectedCountry !== null) {
+                onCountrySelect(null);
+              }
+            }}
+          />
         </MapContainer>
 
         {mapError && (
@@ -272,6 +255,36 @@ export default function WorldMap({
       </div>
 
       <div className="tr1fm-map-legend">
+        {loading && <span role="status">Loading locations...</span>}
+        {error && (
+          <div role="alert">
+            <span>{error}</span>
+            <button type="button" onClick={onRetry}>
+              Retry
+            </button>
+          </div>
+        )}
+        <div
+          className="tr1fm-map-display"
+          role="group"
+          aria-label="Map display mode"
+        >
+          <button
+            type="button"
+            aria-pressed={clustersEnabled}
+            onClick={() => setClustersEnabled(true)}
+          >
+            Clusters
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={!clustersEnabled}
+            onClick={() => setClustersEnabled(false)}
+          >
+            Points
+          </button>
+        </div>
         <button
           type="button"
           className="tr1fm-daylight-toggle"
@@ -283,17 +296,29 @@ export default function WorldMap({
         </button>
         <div>
           <span className="tr1fm-legend-dot" />
-          {located.length} precise locations
+          {counts?.precise ?? 0} precise locations
         </div>
-
         <div>
           <span className="tr1fm-legend-country" />
-          {countryOnly.length} country-only
+          {counts?.countryOnly ?? 0} country-only
         </div>
-
-        <div>{unlocated} unlocated</div>
-
+        {counts?.unlocated ?? 0} unlocated
         <span className="tr1fm-map-credit">Natural Earth</span>
+        <div className="tr1fm-density-legend">
+          <span>Stations per country</span>
+
+          <div className="tr1fm-density-scale">
+            {COUNTRY_DENSITY.map((level) => (
+              <div key={level.min} className="tr1fm-density-level">
+                <span
+                  className="tr1fm-density-swatch"
+                  style={{ backgroundColor: level.color }}
+                />
+                <span>{level.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );
